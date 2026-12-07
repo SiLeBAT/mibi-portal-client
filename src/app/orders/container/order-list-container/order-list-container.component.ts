@@ -89,7 +89,8 @@ export class OrderListContainerComponent {
             pathogens: joinValues(order.pathogens),
             nrls: joinValues(order.nrls),
             sampleCount: order.sampleCount,
-            results: order.results
+            results: order.results,
+            lastResultsReceived: parseOrderDate(order.lastResultsReceived)
         };
     }
 }

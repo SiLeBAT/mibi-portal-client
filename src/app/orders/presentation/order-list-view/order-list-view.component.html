@@ -5,7 +5,7 @@
             mat-table
             [dataSource]="dataSource"
             matSort
-            matSortActive="createdAt"
+            matSortActive="lastResultsReceived"
             matSortDirection="desc"
             class="mibi-order-list__table"
         >
@@ -54,6 +54,11 @@
                     [class.mibi-order-list__results--complete]="resultsCategory(row) === 'complete'"
                     [class.mibi-order-list__results--unseen]="resultsUnseen(row)"
                 >{{ row.results }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="lastResultsReceived">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header class="mibi-order-list__col--latest-results">Neueste Analyse-Ergebnisse</th>
+                <td mat-cell *matCellDef="let row" class="mibi-order-list__col--latest-results">{{ latestResultsDate(row) | date:'dd.MM.yyyy' }}</td>
             </ng-container>
 
             <ng-container matColumnDef="actions">
@@ -140,6 +145,15 @@
                     ></mibi-order-list-filter-select>
                 </th>
             </ng-container>
+            <ng-container matColumnDef="filter-lastResultsReceived">
+                <th mat-header-cell *matHeaderCellDef class="mibi-order-list__filter-cell">
+                    <mibi-order-list-filter-input
+                        [value]="activeFilter.columns.lastResultsReceived"
+                        ariaLabel="Neueste Analyse-Ergebnisse filtern"
+                        (valueChange)="onFilterChange('lastResultsReceived', $event)"
+                    ></mibi-order-list-filter-input>
+                </th>
+            </ng-container>
             <ng-container matColumnDef="filter-actions"><th mat-header-cell *matHeaderCellDef class="mibi-order-list__filter-cell"></th></ng-container>
 
             <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
@@ -152,6 +166,7 @@
                 'filter-nrls',
                 'filter-sampleCount',
                 'filter-results',
+                'filter-lastResultsReceived',
                 'filter-actions'
             ]; sticky: true"></tr>
             <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>

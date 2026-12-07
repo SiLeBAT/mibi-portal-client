@@ -129,6 +129,9 @@ export interface OrderEntryDTO {
     sampleIds: string[];
     sampleIdsAVV: string[];
     results: string;
+    // When BfR results last arrived for a sample of this order; null (or absent,
+    // for an older backend) while no results have arrived yet.
+    lastResultsReceived?: Date | null;
     samples?: SampleWithResultsDTO[];
 }
 

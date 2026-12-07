@@ -1,5 +1,6 @@
 /** Order list columns that can be narrowed down with a free text filter. */
-export type FilterableColumn = 'createdAt' | 'fileName' | 'sampleIds' | 'sampleIdsAVV' | 'pathogens' | 'nrls';
+export type FilterableColumn =
+    'createdAt' | 'fileName' | 'sampleIds' | 'sampleIdsAVV' | 'pathogens' | 'nrls' | 'lastResultsReceived';
 
 /** Value of the "BfR-Ergebnisse verfügbar" filter; '' means "not filtered". */
 export type ResultsFilterValue = '' | 'partial' | 'complete';
@@ -16,7 +17,8 @@ export const filterableColumns: ReadonlyArray<FilterableColumn> = [
     'sampleIds',
     'sampleIdsAVV',
     'pathogens',
-    'nrls'
+    'nrls',
+    'lastResultsReceived'
 ];
 
 const resultsFilterValues: ReadonlySet<string> = new Set<ResultsFilterValue>(['', 'partial', 'complete']);
@@ -30,7 +32,8 @@ export function emptyOrderListFilter(): OrderListFilter {
             sampleIds: '',
             sampleIdsAVV: '',
             pathogens: '',
-            nrls: ''
+            nrls: '',
+            lastResultsReceived: ''
         },
         results: ''
     };
