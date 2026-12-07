@@ -38,10 +38,23 @@ function column(key: string, header: string = key): ResultColumnDefinition {
     return { key: key, header: header };
 }
 
-// The result column sets per NRL as specified in ticket #876. The key is the
-// resultData property name the LIMS delivers, which is also the header.
-// One column per line, in display order, so adding, removing, reordering or
-// relabelling a column touches exactly one line.
+// Every BfR lab frames its own result columns the same way (ticket #924): the
+// matrix BfR set in its test report first, then the lab's results, then the
+// remark on the sample and, last, the remark on the order. The matrix may differ
+// from the one the user uploaded.
+const MATRIX_COLUMN = column('Matrix im BfR-Prüfbericht');
+const SAMPLE_REMARK_COLUMN = column('Bemerkung zur Probe');
+const ORDER_REMARK_COLUMN = column('Bemerkung zum Auftrag');
+
+function labResultColumns(labColumns: ResultColumnDefinition[]): ResultColumnDefinition[] {
+    return [MATRIX_COLUMN, ...labColumns, SAMPLE_REMARK_COLUMN, ORDER_REMARK_COLUMN];
+}
+
+// The lab-specific result columns per NRL as specified in tickets #876, #915
+// and #924, without the shared frame above. The key is the resultData property
+// name the LIMS delivers, which is also the header. One column per line, in
+// display order, so adding, removing, reordering or relabelling a column
+// touches exactly one line.
 const NRL_VTEC_RESULT_COLUMNS: ResultColumnDefinition[] = [
     column('ehxA-Gen'),
     column('eae-Gen'),
@@ -50,8 +63,7 @@ const NRL_VTEC_RESULT_COLUMNS: ResultColumnDefinition[] = [
     column('nleB-Gen'),
     column('stx-Subtyp'),
     column('Ergebnis'),
-    column('Serotyp'),
-    column('Bemerkung')
+    column('Serotyp')
 ];
 
 const KL_VIBRIO_RESULT_COLUMNS: ResultColumnDefinition[] = [
@@ -68,8 +80,7 @@ const NRL_AR_RESULT_COLUMNS: ResultColumnDefinition[] = [
     column('Wachstum MC+1FOT'),
     column('Wachstum auf ChromID CARBA-Agar'),
     column('Wachstum auf ChromID OXA-48-Agar'),
-    column('MALDI Biotyper'),
-    column('Bemerkung')
+    column('MALDI Biotyper')
 ];
 
 const NRL_STAPH_RESULT_COLUMNS: ResultColumnDefinition[] = [
@@ -114,8 +125,7 @@ const NRL_STAPH_RESULT_COLUMNS: ResultColumnDefinition[] = [
     column('sei'),
     column('sep'),
     column('ser'),
-    column('Serotyp'),
-    column('Bemerkung')
+    column('Serotyp')
 ];
 
 const L_BACILLUS_RESULT_COLUMNS: ResultColumnDefinition[] = [
@@ -129,8 +139,7 @@ const L_BACILLUS_RESULT_COLUMNS: ResultColumnDefinition[] = [
     column('cytK-2-Gen'),
     column('ces-Gen'),
     column('Parasporale Kristalle'),
-    column('Cereulid-Gehalt'),
-    column('Bemerkung')
+    column('Cereulid-Gehalt')
 ];
 
 const L_CLOSTRIDIUM_RESULT_COLUMNS: ResultColumnDefinition[] = [
@@ -166,7 +175,9 @@ const NRL_SALM_RESULT_COLUMNS: ResultColumnDefinition[] = [
 ];
 
 // Specified in ticket #915. The specification listed some names with trailing
-// spaces; they are trimmed here like every other key.
+// spaces; they are trimmed here like every other key. Its remark columns used to
+// be listed here in reverse order; the shared frame now puts them in the
+// specified order (#924).
 const NRL_CAMPY_RESULT_COLUMNS: ResultColumnDefinition[] = [
     column('Prüfbericht Spezies'),
     column('ResTyp_EUCAMP3'),
@@ -176,26 +187,24 @@ const NRL_CAMPY_RESULT_COLUMNS: ResultColumnDefinition[] = [
     column('TET'),
     column('CHL'),
     column('GEN'),
-    column('ETP'),
-    column('Bemerkung zum Auftrag'),
-    column('Bemerkung zur Probe')
+    column('ETP')
 ];
 
 // The single place that maps an NRL to its result columns. The Record type makes
 // the compiler demand an entry for every NRL. The result set of NRL-Listeria is
-// not specified yet, so it carries no result columns.
+// not specified yet, so it carries no result columns - not even the shared frame.
 const nrlResultsConfig: Record<KnownNrl, NrlResultsConfig> = {
-    [NRL.KL_Vibrio]: { resultColumns: KL_VIBRIO_RESULT_COLUMNS },
-    [NRL.NRL_VTEC]: { resultColumns: NRL_VTEC_RESULT_COLUMNS },
-    [NRL.L_Bacillus]: { resultColumns: L_BACILLUS_RESULT_COLUMNS },
-    [NRL.NRL_AR]: { resultColumns: NRL_AR_RESULT_COLUMNS },
-    [NRL.NRL_AR_Kleb]: { resultColumns: NRL_AR_RESULT_COLUMNS },
-    [NRL.NRL_Campy]: { resultColumns: NRL_CAMPY_RESULT_COLUMNS },
-    [NRL.NRL_Staph]: { resultColumns: NRL_STAPH_RESULT_COLUMNS },
+    [NRL.KL_Vibrio]: { resultColumns: labResultColumns(KL_VIBRIO_RESULT_COLUMNS) },
+    [NRL.NRL_VTEC]: { resultColumns: labResultColumns(NRL_VTEC_RESULT_COLUMNS) },
+    [NRL.L_Bacillus]: { resultColumns: labResultColumns(L_BACILLUS_RESULT_COLUMNS) },
+    [NRL.NRL_AR]: { resultColumns: labResultColumns(NRL_AR_RESULT_COLUMNS) },
+    [NRL.NRL_AR_Kleb]: { resultColumns: labResultColumns(NRL_AR_RESULT_COLUMNS) },
+    [NRL.NRL_Campy]: { resultColumns: labResultColumns(NRL_CAMPY_RESULT_COLUMNS) },
+    [NRL.NRL_Staph]: { resultColumns: labResultColumns(NRL_STAPH_RESULT_COLUMNS) },
     [NRL.NRL_Listeria]: { resultColumns: [] },
-    [NRL.NRL_Salm]: { resultColumns: NRL_SALM_RESULT_COLUMNS },
-    [NRL.L_Clostridium]: { resultColumns: L_CLOSTRIDIUM_RESULT_COLUMNS },
-    [NRL.KL_Yersinia]: { resultColumns: KL_YERSINIA_RESULT_COLUMNS }
+    [NRL.NRL_Salm]: { resultColumns: labResultColumns(NRL_SALM_RESULT_COLUMNS) },
+    [NRL.L_Clostridium]: { resultColumns: labResultColumns(L_CLOSTRIDIUM_RESULT_COLUMNS) },
+    [NRL.KL_Yersinia]: { resultColumns: labResultColumns(KL_YERSINIA_RESULT_COLUMNS) }
 };
 
 function isKnownNrl(value: string): value is KnownNrl {
