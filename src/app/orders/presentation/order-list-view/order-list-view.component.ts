@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
+import { MatSort, Sort, SortDirection } from '@angular/material/sort';
 import { MatTable, MatTableDataSource } from '@angular/material/table';
 import { Subscription, fromEvent } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
@@ -62,7 +62,13 @@ export class OrderListViewComponent implements AfterViewInit, OnDestroy {
     @ViewChild(MatTable) table?: MatTable<OrderRow>;
 
     private static readonly DATE_FORMAT = 'dd.MM.yyyy HH:mm';
-    private readonly datePipe = new DatePipe('de-DE');
+    private static readonly RESULTS_DATE_FORMAT = 'dd.MM.yyyy';
+    // The column the list is sorted by when it is (re)loaded.
+    private static readonly DEFAULT_SORT_COLUMN = 'lastResultsReceived';
+    // The formats are purely numeric, so the built-in locale formats them the
+    // same as German would. 'de-DE' is not registered in this app: a DatePipe
+    // for it throws, which silently broke the date column searches.
+    private readonly datePipe = new DatePipe('en-US');
 
     readonly displayedColumns: ReadonlyArray<keyof OrderRow | 'actions'> = [
         'createdAt',
@@ -73,6 +79,7 @@ export class OrderListViewComponent implements AfterViewInit, OnDestroy {
         'nrls',
         'sampleCount',
         'results',
+        'lastResultsReceived',
         'actions'
     ];
 
@@ -120,6 +127,14 @@ export class OrderListViewComponent implements AfterViewInit, OnDestroy {
             const value = row[property as keyof OrderRow];
             return typeof value === 'string' ? value.toLowerCase() : (value as number);
         };
+
+        // "Neueste Analyse-Ergebnisse" needs more than a value per row: orders
+        // without a date always go to the bottom, whatever the direction.
+        const sortByAccessor = this.dataSource.sortData;
+        this.dataSource.sortData = (data: OrderRow[], sort: MatSort) =>
+            sort.active === 'lastResultsReceived' && sort.direction
+                ? this.sortByLatestResults(data, sort.direction)
+                : sortByAccessor(data, sort);
     }
 
     ngAfterViewInit(): void {
@@ -187,6 +202,17 @@ export class OrderListViewComponent implements AfterViewInit, OnDestroy {
         return this.rowCount === 0 && this.dataSaveAgreed === true;
     }
 
+    /**
+     * The date shown in "Neueste Analyse-Ergebnisse". None while the order has
+     * no results ("0/n"), even if the backend still carries a date.
+     */
+    latestResultsDate(row: OrderRow): Date | null {
+        if (this.resultsCategory(row) === 'none') {
+            return null;
+        }
+        return OrderListViewComponent.isValidDate(row.lastResultsReceived) ? row.lastResultsReceived : null;
+    }
+
     resultsCategory(row: OrderRow): ResultsCategory {
         return OrderListViewComponent.classifyResults(row.results);
     }
@@ -197,15 +223,66 @@ export class OrderListViewComponent implements AfterViewInit, OnDestroy {
         return this.resultsCategory(row) !== 'none' && !this.seenOrderIds.has(row.id);
     }
 
-    // Default ordering: newest first by date. Re-applied whenever the order list
-    // is queried anew from the backend.
+    // Default ordering: latest BfR results on top. Re-applied whenever the order
+    // list is queried anew from the backend.
     private applyDefaultSort(): void {
         if (!this.sort) {
             return;
         }
-        this.sort.active = 'createdAt';
-        this.sort.direction = 'desc';
-        this.sort.sortChange.emit({ active: 'createdAt', direction: 'desc' });
+        const defaultSort: Sort = { active: OrderListViewComponent.DEFAULT_SORT_COLUMN, direction: 'desc' };
+        this.sort.active = defaultSort.active;
+        this.sort.direction = defaultSort.direction;
+        this.sort.sortChange.emit(defaultSort);
+    }
+
+    /**
+     * Sorts by "Neueste Analyse-Ergebnisse":
+     * - orders with a date by that date (in the chosen direction), ties broken
+     *   by "Datum / Zeit", newest first;
+     * - orders without a date at the bottom, by "Datum / Zeit", newest first.
+     *
+     * Descending (the default) additionally puts an order uploaded after the
+     * latest results arrived on top: it is the newest thing that happened, and
+     * the user expects a freshly uploaded order in the first row.
+     */
+    private sortByLatestResults(data: OrderRow[], direction: SortDirection): OrderRow[] {
+        const resultsTime = (row: OrderRow): number | null => this.latestResultsDate(row)?.getTime() ?? null;
+        const createdTime = (row: OrderRow): number => {
+            const time = OrderListViewComponent.toTime(row.createdAt);
+            return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+        };
+
+        let newestResults = Number.NEGATIVE_INFINITY;
+        for (const row of data) {
+            newestResults = Math.max(newestResults, resultsTime(row) ?? Number.NEGATIVE_INFINITY);
+        }
+
+        const sortTime = (row: OrderRow): number | null => {
+            const time = resultsTime(row);
+            if (time !== null) {
+                return time;
+            }
+            if (direction === 'desc' && createdTime(row) > newestResults) {
+                return createdTime(row);
+            }
+            return null;
+        };
+
+        const factor = direction === 'asc' ? 1 : -1;
+        return data.sort((a, b) => {
+            const timeA = sortTime(a);
+            const timeB = sortTime(b);
+            if (timeA !== null && timeB !== null && timeA !== timeB) {
+                return (timeA - timeB) * factor;
+            }
+            if (timeA === null && timeB !== null) {
+                return 1;
+            }
+            if (timeA !== null && timeB === null) {
+                return -1;
+            }
+            return createdTime(b) - createdTime(a);
+        });
     }
 
     // Publishes the sequence the table displays (current sorting + filtering,
@@ -236,7 +313,18 @@ export class OrderListViewComponent implements AfterViewInit, OnDestroy {
         if (column === 'createdAt') {
             return this.datePipe.transform(row.createdAt, OrderListViewComponent.DATE_FORMAT) ?? '';
         }
+        if (column === 'lastResultsReceived') {
+            return this.datePipe.transform(this.latestResultsDate(row), OrderListViewComponent.RESULTS_DATE_FORMAT) ?? '';
+        }
         return row[column];
+    }
+
+    private static toTime(date: Date | string): number {
+        return date instanceof Date ? date.getTime() : new Date(date).getTime();
+    }
+
+    private static isValidDate(date: Date | null): date is Date {
+        return date instanceof Date && !Number.isNaN(date.getTime());
     }
 
     // The order's "results" field is a "done/total" fraction (e.g. "3/5").

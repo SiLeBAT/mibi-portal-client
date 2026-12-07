@@ -14,4 +14,6 @@ export interface OrderRow {
     nrls: string;
     sampleCount: number;
     results: string;
+    /** When BfR results last arrived for the order ("Neueste Analyse-Ergebnisse"). */
+    lastResultsReceived: Date | null;
 }

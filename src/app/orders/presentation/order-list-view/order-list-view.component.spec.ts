@@ -1,3 +1,4 @@
+import { MatSort } from '@angular/material/sort';
 import { UserLinkProviderService } from '../../../user/link-provider.service';
 import { OrderRow } from '../../model/order-row.model';
 import { OrderListFilter, emptyOrderListFilter } from '../../model/order-list-filter.model';
@@ -16,7 +17,8 @@ const row = (id: string, results: string, fileName = `${id}.xlsx`): OrderRow => 
     pathogens: '',
     nrls: '',
     sampleCount: 1,
-    results: results
+    results: results,
+    lastResultsReceived: null
 });
 
 const rows = [row('a', '1/1'), row('b', '2/5'), row('c', '0/3')];
@@ -203,5 +205,94 @@ describe('OrderListViewComponent no-orders hint', () => {
 
         expect(displayedIds(component)).toEqual([]);
         expect(component.showNoOrdersHint).toBe(false);
+    });
+});
+
+describe('OrderListViewComponent "Neueste Analyse-Ergebnisse"', () => {
+    let component: OrderListViewComponent;
+
+    const order = (
+        id: string,
+        createdAt: string,
+        results: string,
+        lastResultsReceived: string | null
+    ): OrderRow => ({
+        ...row(id, results),
+        createdAt: new Date(createdAt),
+        lastResultsReceived: lastResultsReceived ? new Date(lastResultsReceived) : null
+    });
+
+    const sortedIds = (direction: 'asc' | 'desc'): string[] => {
+        const sort = new MatSort();
+        sort.active = 'lastResultsReceived';
+        sort.direction = direction;
+        return component.dataSource.sortData([...component.dataSource.data], sort).map(entry => entry.id);
+    };
+
+    beforeEach(() => {
+        component = createComponent();
+    });
+
+    it('shows the date of the latest results', () => {
+        const withResults = order('a', '2026-11-01T10:00:00Z', '2/5', '2026-11-17T10:00:00Z');
+
+        expect(component.latestResultsDate(withResults)).toEqual(new Date('2026-11-17T10:00:00Z'));
+    });
+
+    it('shows no date while the order has no results (0/n)', () => {
+        const withoutResults = order('a', '2026-11-01T10:00:00Z', '0/5', '2026-11-17T10:00:00Z');
+
+        expect(component.latestResultsDate(withoutResults)).toBeNull();
+    });
+
+    it('filters on the date as displayed (DD.MM.YYYY)', () => {
+        component.rows = [
+            order('a', '2026-11-01T10:00:00Z', '1/5', '2026-11-17T10:00:00Z'),
+            order('b', '2026-11-01T10:00:00Z', '1/5', '2026-11-12T10:00:00Z'),
+            order('c', '2026-11-01T10:00:00Z', '0/5', null)
+        ];
+        component.onFilterChange('lastResultsReceived', '17.11.2026');
+
+        expect(displayedIds(component)).toEqual(['a']);
+    });
+
+    it('sorts the latest results on top and orders without results at the bottom by upload date', () => {
+        component.rows = [
+            order('old-results', '2026-10-01T10:00:00Z', '1/5', '2026-11-02T10:00:00Z'),
+            order('no-results-old', '2026-09-01T10:00:00Z', '0/5', null),
+            order('new-results', '2026-09-15T10:00:00Z', '5/5', '2026-11-17T10:00:00Z'),
+            order('no-results-newer', '2026-10-15T10:00:00Z', '0/3', null)
+        ];
+
+        expect(sortedIds('desc')).toEqual(['new-results', 'old-results', 'no-results-newer', 'no-results-old']);
+    });
+
+    it('puts an order uploaded after the latest results in the first row', () => {
+        component.rows = [
+            order('results', '2026-10-01T10:00:00Z', '1/5', '2026-11-17T10:00:00Z'),
+            order('just-uploaded', '2026-11-26T10:00:00Z', '0/5', null),
+            order('no-results-old', '2026-09-01T10:00:00Z', '0/5', null)
+        ];
+
+        expect(sortedIds('desc')).toEqual(['just-uploaded', 'results', 'no-results-old']);
+    });
+
+    it('keeps orders without results at the bottom when sorted ascending', () => {
+        component.rows = [
+            order('newer', '2026-10-01T10:00:00Z', '1/5', '2026-11-17T10:00:00Z'),
+            order('none', '2026-11-26T10:00:00Z', '0/5', null),
+            order('older', '2026-10-01T10:00:00Z', '1/5', '2026-11-02T10:00:00Z')
+        ];
+
+        expect(sortedIds('asc')).toEqual(['older', 'newer', 'none']);
+    });
+
+    it('breaks ties of the same import by upload date, newest first', () => {
+        component.rows = [
+            order('first', '2026-10-01T10:00:00Z', '1/5', '2026-11-17T10:00:00Z'),
+            order('second', '2026-10-02T10:00:00Z', '1/5', '2026-11-17T10:00:00Z')
+        ];
+
+        expect(sortedIds('desc')).toEqual(['second', 'first']);
     });
 });
