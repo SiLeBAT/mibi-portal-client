@@ -79,8 +79,14 @@ describe('downloadColumnsForNrl', () => {
         const columns = downloadColumnsForNrl(NRL.NRL_Salm);
         const resultHeaders = columns.slice(SAMPLE_COLUMN_COUNT).map(column => column.header);
 
-        expect(columns).toHaveLength(SAMPLE_COLUMN_COUNT + 2);
-        expect(resultHeaders).toEqual(['Serovar', 'Seroformel']);
+        expect(columns).toHaveLength(SAMPLE_COLUMN_COUNT + 5);
+        expect(resultHeaders).toEqual([
+            'Matrix im BfR-Prüfbericht',
+            'Serovar',
+            'Seroformel',
+            'Bemerkung zur Probe',
+            'Bemerkung zum Auftrag'
+        ]);
     });
 
     // The file carries the columns the results view shows, in its order and with

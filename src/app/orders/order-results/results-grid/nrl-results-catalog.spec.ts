@@ -141,27 +141,184 @@ describe('filterSamplesByNrl', () => {
     });
 });
 
+// The complete result column sets per NRL as specified in
+// mpc876_Setup-results-columns_20261126.xlsx (tickets #876, #915, #924), in
+// display order. Names with trailing spaces in the specification are trimmed:
+// the keys must match the LIMS resultData properties exactly (#915).
+const specifiedColumns: Partial<Record<NRL, string[]>> = {
+    [NRL.KL_Vibrio]: [
+        'Matrix im BfR-Prüfbericht',
+        'VptoxR (297bp)',
+        'tdh (425bp)',
+        'trh (500bp)',
+        '737bp, Identifikation als V. alginolyticus like sp.',
+        'Spezies',
+        'Befund',
+        'Bemerkung zur Probe',
+        'Bemerkung zum Auftrag'
+    ],
+    [NRL.KL_Yersinia]: [
+        'Matrix im BfR-Prüfbericht',
+        'Gattung',
+        'Spezies',
+        'Biotyp',
+        'Serotyp',
+        'O-Antigen',
+        'ail (454bp)',
+        'virF (700bp)',
+        'O:3 (450bp)',
+        'O:9 (837bp)',
+        'Bemerkung zur Probe',
+        'Bemerkung zum Auftrag'
+    ],
+    [NRL.L_Bacillus]: [
+        'Matrix im BfR-Prüfbericht',
+        'Phänotypie',
+        'Diagnose',
+        'cya-Gen (pXO1)',
+        'capB-Gen (pXO2)',
+        'nheA/B/C-Gene',
+        'hblC/D/A-Gene',
+        'cytK-1-Gen',
+        'cytK-2-Gen',
+        'ces-Gen',
+        'Parasporale Kristalle',
+        'Cereulid-Gehalt',
+        'Bemerkung zur Probe',
+        'Bemerkung zum Auftrag'
+    ],
+    [NRL.L_Clostridium]: [
+        'Matrix im BfR-Prüfbericht',
+        'Phänotypie',
+        'Diagnose',
+        'tcdA-Gen',
+        'tcdB-Gen',
+        'cdtA-Gen (binäres Toxin)',
+        'Ribotyp',
+        'cpa-Gen',
+        'cpe-Gen',
+        'cpb-Gen',
+        'cpb2-Gen',
+        'etx-Gen',
+        'iap-Gen',
+        'Bemerkung zur Probe',
+        'Bemerkung zum Auftrag'
+    ],
+    [NRL.NRL_AR]: [
+        'Matrix im BfR-Prüfbericht',
+        'Wachstum MC+1FOT',
+        'Wachstum auf ChromID CARBA-Agar',
+        'Wachstum auf ChromID OXA-48-Agar',
+        'MALDI Biotyper',
+        'Bemerkung zur Probe',
+        'Bemerkung zum Auftrag'
+    ],
+    [NRL.NRL_AR_Kleb]: [
+        'Matrix im BfR-Prüfbericht',
+        'Wachstum MC+1FOT',
+        'Wachstum auf ChromID CARBA-Agar',
+        'Wachstum auf ChromID OXA-48-Agar',
+        'MALDI Biotyper',
+        'Bemerkung zur Probe',
+        'Bemerkung zum Auftrag'
+    ],
+    [NRL.NRL_Campy]: [
+        'Matrix im BfR-Prüfbericht',
+        'Prüfbericht Spezies',
+        'ResTyp_EUCAMP3',
+        'ResProfil_EUCAMP3',
+        'CIP',
+        'ERY',
+        'TET',
+        'CHL',
+        'GEN',
+        'ETP',
+        'Bemerkung zur Probe',
+        'Bemerkung zum Auftrag'
+    ],
+    [NRL.NRL_Salm]: [
+        'Matrix im BfR-Prüfbericht',
+        'Serovar',
+        'Seroformel',
+        'Bemerkung zur Probe',
+        'Bemerkung zum Auftrag'
+    ],
+    [NRL.NRL_Staph]: [
+        'Matrix im BfR-Prüfbericht',
+        'CHROMagar MRSA Koloniemorphologie',
+        'Hämolyse',
+        'spa-Typ',
+        'SCCmec-Typ',
+        'nuc/mecA/PVL/seb',
+        'Diagnose',
+        'MHK CHL',
+        'MHK CIP',
+        'MHK CLI',
+        'MHK GEN',
+        'MHK ERY',
+        'MHK FOX',
+        'MHK FUS',
+        'MHK KAN',
+        'MHK LZD',
+        'MHK MUP',
+        'MHK PEN',
+        'MHK RIF',
+        'MHK STR',
+        'MHK SMX',
+        'MHK SYN',
+        'MHK TET',
+        'MHK TIA',
+        'MHK VAN',
+        'MHK TMP',
+        'Resistenztyp',
+        'Resistenzprofil',
+        'Messwert (VIDAS)',
+        'Nachweis von SEA-SEE in der Probe (VIDAS)',
+        'Messwert (Ridascreen)',
+        'Nachweis von SEA-SEE in der Probe (Ridascreen)',
+        'sea',
+        'seb',
+        'sec',
+        'sed',
+        'see',
+        'seg',
+        'seh',
+        'sei',
+        'sep',
+        'ser',
+        'Serotyp',
+        'Bemerkung zur Probe',
+        'Bemerkung zum Auftrag'
+    ],
+    [NRL.NRL_VTEC]: [
+        'Matrix im BfR-Prüfbericht',
+        'ehxA-Gen',
+        'eae-Gen',
+        'stx1-Gen',
+        'stx2-Gen',
+        'nleB-Gen',
+        'stx-Subtyp',
+        'Ergebnis',
+        'Serotyp',
+        'Bemerkung zur Probe',
+        'Bemerkung zum Auftrag'
+    ]
+};
+
 describe('getResultColumns', () => {
-    // Column count, first and last key per NRL as specified in ticket #876.
-    const specifiedSets: [NRL, number, string, string][] = [
-        [NRL.NRL_VTEC, 9, 'ehxA-Gen', 'Bemerkung'],
-        [NRL.KL_Vibrio, 6, 'VptoxR (297bp)', 'Befund'],
-        [NRL.NRL_AR, 5, 'Wachstum MC+1FOT', 'Bemerkung'],
-        [NRL.NRL_AR_Kleb, 5, 'Wachstum MC+1FOT', 'Bemerkung'],
-        [NRL.NRL_Staph, 43, 'CHROMagar MRSA Koloniemorphologie', 'Bemerkung'],
-        [NRL.L_Bacillus, 12, 'Phänotypie', 'Bemerkung'],
-        [NRL.L_Clostridium, 12, 'Phänotypie', 'iap-Gen'],
-        [NRL.KL_Yersinia, 9, 'Gattung', 'O:9 (837bp)'],
-        [NRL.NRL_Salm, 2, 'Serovar', 'Seroformel'],
-        [NRL.NRL_Campy, 11, 'Prüfbericht Spezies', 'Bemerkung zur Probe']
-    ];
+    const specifiedSets = Object.entries(specifiedColumns) as [NRL, string[]][];
 
-    it.each(specifiedSets)('returns the %s result columns in display order', (nrl, count, firstKey, lastKey) => {
-        const columns = getResultColumns(nrl);
+    it.each(specifiedSets)('returns the %s result columns as specified, in display order', (nrl, keys) => {
+        expect(getResultColumns(nrl).map(column => column.key)).toEqual(keys);
+    });
 
-        expect(columns).toHaveLength(count);
-        expect(required(columns[0], 'first column').key).toBe(firstKey);
-        expect(required(columns[count - 1], 'last column').key).toBe(lastKey);
+    // Ticket #924: the same frame around every lab's own results.
+    it.each(specifiedSets)('frames the %s results with matrix first and the remarks last', nrl => {
+        const keys = getResultColumns(nrl).map(column => column.key);
+
+        expect(keys[0]).toBe('Matrix im BfR-Prüfbericht');
+        expect(keys.slice(-2)).toEqual(['Bemerkung zur Probe', 'Bemerkung zum Auftrag']);
+        expect(keys).not.toContain('Bemerkung');
     });
 
     // A resultData property exists only once per result, so a repeated key
@@ -174,31 +331,17 @@ describe('getResultColumns', () => {
 
     it('heads each column with its resultData key', () => {
         expect(getResultColumns('NRL-Salm')).toEqual([
+            { key: 'Matrix im BfR-Prüfbericht', header: 'Matrix im BfR-Prüfbericht' },
             { key: 'Serovar', header: 'Serovar' },
-            { key: 'Seroformel', header: 'Seroformel' }
+            { key: 'Seroformel', header: 'Seroformel' },
+            { key: 'Bemerkung zur Probe', header: 'Bemerkung zur Probe' },
+            { key: 'Bemerkung zum Auftrag', header: 'Bemerkung zum Auftrag' }
         ]);
         expect(getResultColumns('KL-Vibrio')).toContainEqual({ key: 'tdh (425bp)', header: 'tdh (425bp)' });
     });
 
     it('gives NRL-AR-Kleb the same columns as NRL-AR', () => {
         expect(getResultColumns('NRL-AR-Kleb')).toEqual(getResultColumns('NRL-AR'));
-    });
-
-    // The keys must match the LIMS resultData properties exactly (ticket #915).
-    it('returns the NRL-Campy columns without the trailing spaces of the specification', () => {
-        expect(getResultColumns('NRL-Campy').map(column => column.key)).toEqual([
-            'Prüfbericht Spezies',
-            'ResTyp_EUCAMP3',
-            'ResProfil_EUCAMP3',
-            'CIP',
-            'ERY',
-            'TET',
-            'CHL',
-            'GEN',
-            'ETP',
-            'Bemerkung zum Auftrag',
-            'Bemerkung zur Probe'
-        ]);
     });
 
     // This column set is not specified yet.
