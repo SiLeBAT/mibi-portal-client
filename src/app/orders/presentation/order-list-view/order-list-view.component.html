@@ -44,6 +44,30 @@
                 <td mat-cell *matCellDef="let row" class="mibi-order-list__col--sample-count">{{ row.sampleCount }}</td>
             </ng-container>
 
+            <ng-container matColumnDef="sampleSheet">
+                <th mat-header-cell *matHeaderCellDef class="mibi-order-list__col--sample-sheet">Proben&shy;begleit&shy;schein</th>
+                <td mat-cell *matCellDef="let row" class="mibi-order-list__col--sample-sheet">
+                    @if (isSampleSheetLoading(row)) {
+                        <mat-spinner
+                            class="mibi-order-list__sample-sheet-spinner"
+                            diameter="18"
+                            strokeWidth="2"
+                            aria-label="Probenbegleitschein wird erstellt"
+                        ></mat-spinner>
+                    } @else {
+                        <button
+                            mat-icon-button
+                            type="button"
+                            aria-label="Probenbegleitschein öffnen"
+                            title="Probenbegleitschein öffnen"
+                            (click)="onOpenSampleSheet(row)"
+                        >
+                            <mat-icon>picture_as_pdf</mat-icon>
+                        </button>
+                    }
+                </td>
+            </ng-container>
+
             <ng-container matColumnDef="results">
                 <th mat-header-cell *matHeaderCellDef class="mibi-order-list__col--narrow">BfR-Ergebnisse verfügbar</th>
                 <td
@@ -136,6 +160,7 @@
             </ng-container>
 
             <ng-container matColumnDef="filter-sampleCount"><th mat-header-cell *matHeaderCellDef class="mibi-order-list__filter-cell"></th></ng-container>
+            <ng-container matColumnDef="filter-sampleSheet"><th mat-header-cell *matHeaderCellDef class="mibi-order-list__filter-cell"></th></ng-container>
             <ng-container matColumnDef="filter-results">
                 <th mat-header-cell *matHeaderCellDef class="mibi-order-list__filter-cell">
                     <mibi-order-list-filter-select
@@ -165,6 +190,7 @@
                 'filter-pathogens',
                 'filter-nrls',
                 'filter-sampleCount',
+                'filter-sampleSheet',
                 'filter-results',
                 'filter-lastResultsReceived',
                 'filter-actions'

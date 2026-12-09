@@ -43,4 +43,5 @@ export type BannerType =
     | 'loginUnauthorized'
     | 'exportFailure'
     | 'downloadFailure'
+    | 'sampleSheetFailure'
     | 'tooManyDataRows';

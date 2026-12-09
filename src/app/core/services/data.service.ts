@@ -315,6 +315,20 @@ export class DataService {
         return this.httpClient.post<SamplesWithResultsCollectionDTO>(url, { orderId: orderId }, this.PARSE_OPTIONS);
     }
 
+    // MPC-926: the address of the Probenbegleitschein of an order. The PDF is
+    // opened as a plain link, so the browser shows and saves it under its real
+    // name. A link cannot carry the Authorization header, so the server first
+    // hands the browser a short-lived cookie for this address; the address
+    // itself holds nothing but the name.
+    getSampleSheetUrl(orderId: string, linkName: string): Observable<string> {
+        const url = [this.URL.orderList, 'sample-sheet-links'].join('/');
+        return this.httpClient.post<unknown>(url, { orderId: orderId, linkName: linkName }, this.PARSE_OPTIONS).pipe(
+            map(() => new URL(
+                [this.URL.orderList, 'sample-sheets', encodeURIComponent(linkName)].join('/'),
+                document.baseURI
+            ).href));
+    }
+
     registrationRequest(registrationDetails: RegistrationDetails): Observable<RegistrationRequestResponseDTO> {
         const registrationDetailsDTO: RegistrationDetailsDTO = { ...registrationDetails };
         return this.httpClient.post<RegistrationRequestResponseDTO>(this.URL.register, registrationDetailsDTO);

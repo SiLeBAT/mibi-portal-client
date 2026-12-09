@@ -193,6 +193,11 @@ export class BannerContainerComponent {
             type: AlertType.ERROR,
             mainAction: { ...this.userActionService.getConfigOfType(UserActionType.DISMISS_BANNER) }
         },
+        sampleSheetFailure: {
+            message: 'Es gab einen Fehler beim Erstellen des Probenbegleitscheins.',
+            type: AlertType.ERROR,
+            mainAction: { ...this.userActionService.getConfigOfType(UserActionType.DISMISS_BANNER) }
+        },
         tooManyDataRows: {
             message: 'Maximal 500 Datenzeilen können mittels eines Untersuchungsauftrags hochgeladen werden. Zusätzliche Zeilen wurden verworfen.',
             type: AlertType.WARNING,
