@@ -66,7 +66,8 @@
   // Shrink the actions column icon button so it no longer dictates row height.
   // Use flex so the icon stays centered inside the smaller button, and
   // margin: auto so the button itself is centered inside the cell.
-  ::ng-deep .mibi-order-list__col--actions .mat-mdc-icon-button {
+  ::ng-deep .mibi-order-list__col--actions .mat-mdc-icon-button,
+  ::ng-deep .mibi-order-list__col--sample-sheet .mat-mdc-icon-button {
     --mdc-icon-button-state-layer-size: 20px;
     --mdc-icon-button-icon-size: 20px;
 
@@ -89,6 +90,21 @@
       padding: 0;
       font-size: 20px;
       line-height: 1;
+    }
+  }
+
+  // The PDF icon is drawn larger and in red so it is easy to spot, but the
+  // negative margin keeps its layout footprint at the 20px above: the row
+  // height stays exactly what it is without the icon.
+  ::ng-deep .mibi-order-list__col--sample-sheet .mat-mdc-icon-button {
+    overflow: visible;
+
+    .mat-icon {
+      width: 28px;
+      height: 28px;
+      margin: -4px;
+      font-size: 28px;
+      color: #d32f2f;
     }
   }
 
@@ -169,6 +185,17 @@
 .mibi-order-list__col--sample-count {
   width: 130px;
   text-align: center;
+}
+
+.mibi-order-list__col--sample-sheet {
+  width: 130px;
+  text-align: center;
+
+  // Same footprint as the 20px PDF icon, so the row height never changes
+  // while the PDF is being generated.
+  .mibi-order-list__sample-sheet-spinner {
+    margin: 1px auto;
+  }
 }
 
 .mibi-order-list__col--actions {

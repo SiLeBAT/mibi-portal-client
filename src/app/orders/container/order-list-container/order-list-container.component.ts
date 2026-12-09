@@ -15,6 +15,9 @@ import { orderListUpdateSequenceSOA } from '../../state/order-list.actions';
 import { selectOrderList } from '../../state/order-list.selectors';
 import { navigateMSA } from '../../../shared/navigate/navigate.actions';
 import { orderResultsPath } from '../../orders.paths';
+import { showBannerSOA } from '../../../core/state/core.actions';
+import { SampleSheetViewerService } from '../../services/sample-sheet-viewer.service';
+import { SampleSheetRequest } from '../../model/sample-sheet.model';
 
 @Component({
     standalone: false,
@@ -26,7 +29,9 @@ import { orderResultsPath } from '../../orders.paths';
                 [dataSaveAgreed]="dataSaveAgreed$ | async"
                 [filter]="filter"
                 (filterChange)="onFilterChange($event)"
+                [loadingSampleSheetIds]="loadingSampleSheetIds"
                 (openOrderResults)="onOpenOrderResults($event)"
+                (openSampleSheet)="onOpenSampleSheet($event)"
                 (sequenceChange)="onSequenceChange($event)"
             ></mibi-order-list-view>
         }
@@ -40,10 +45,14 @@ export class OrderListContainerComponent {
     // leaving the list (e.g. to view an order's results) is still active when
     // the user returns.
     filter: OrderListFilter;
+    // Orders whose Probenbegleitschein is being generated. Replaced, never
+    // mutated, so the view notices every change.
+    loadingSampleSheetIds: ReadonlySet<string> = new Set<string>();
 
     constructor(
         private store$: Store<OrdersMainSlice & UserMainSlice>,
-        private filterStorage: OrderListFilterStorageService
+        private filterStorage: OrderListFilterStorageService,
+        private sampleSheetViewer: SampleSheetViewerService
     ) {
         this.filter = this.filterStorage.load();
         this.rows$ = this.store$.pipe(
@@ -69,10 +78,34 @@ export class OrderListContainerComponent {
         this.store$.dispatch(navigateMSA({ path: orderResultsPath(orderId) }));
     }
 
+    onOpenSampleSheet({ orderId, fileName }: SampleSheetRequest): void {
+        if (this.loadingSampleSheetIds.has(orderId)) {
+            return;
+        }
+        this.setSampleSheetLoading(orderId, true);
+        this.sampleSheetViewer.open(orderId, fileName).subscribe({
+            complete: () => this.setSampleSheetLoading(orderId, false),
+            error: () => {
+                this.setSampleSheetLoading(orderId, false);
+                this.store$.dispatch(showBannerSOA({ predefined: 'sampleSheetFailure' }));
+            }
+        });
+    }
+
     // Keep the store in sync with the sequence the table displays, so the results
     // view can step through the orders in exactly that order.
     onSequenceChange(orderIds: string[]): void {
         this.store$.dispatch(orderListUpdateSequenceSOA({ orderIds: orderIds }));
+    }
+
+    private setSampleSheetLoading(orderId: string, loading: boolean): void {
+        const ids = new Set(this.loadingSampleSheetIds);
+        if (loading) {
+            ids.add(orderId);
+        } else {
+            ids.delete(orderId);
+        }
+        this.loadingSampleSheetIds = ids;
     }
 
     private orderToRow(order: OrderEntryDTO): OrderRow {

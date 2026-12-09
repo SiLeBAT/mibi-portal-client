@@ -7,6 +7,7 @@ import { Subscription, fromEvent } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { UserLinkProviderService } from '../../../user/link-provider.service';
 import { OrderRow } from '../../model/order-row.model';
+import { SampleSheetRequest } from '../../model/sample-sheet.model';
 import {
     FilterableColumn,
     OrderListFilter,
@@ -54,7 +55,11 @@ export class OrderListViewComponent implements AfterViewInit, OnDestroy {
     // order will ever appear in the list, which the hint below the table explains.
     @Input() dataSaveAgreed: boolean | null = null;
     @Output() filterChange = new EventEmitter<OrderListFilter>();
+    // Orders whose Probenbegleitschein is being generated right now: their PDF
+    // icon is replaced by a spinner until the file has arrived.
+    @Input() loadingSampleSheetIds: ReadonlySet<string> | null = null;
     @Output() openOrderResults = new EventEmitter<string>();
+    @Output() openSampleSheet = new EventEmitter<SampleSheetRequest>();
     /** The order ids in the sequence the table currently displays. */
     @Output() sequenceChange = new EventEmitter<string[]>();
     @ViewChild(MatSort) sort?: MatSort;
@@ -70,7 +75,7 @@ export class OrderListViewComponent implements AfterViewInit, OnDestroy {
     // for it throws, which silently broke the date column searches.
     private readonly datePipe = new DatePipe('en-US');
 
-    readonly displayedColumns: ReadonlyArray<keyof OrderRow | 'actions'> = [
+    readonly displayedColumns: ReadonlyArray<keyof OrderRow | 'sampleSheet' | 'actions'> = [
         'createdAt',
         'fileName',
         'sampleIds',
@@ -78,6 +83,7 @@ export class OrderListViewComponent implements AfterViewInit, OnDestroy {
         'pathogens',
         'nrls',
         'sampleCount',
+        'sampleSheet',
         'results',
         'lastResultsReceived',
         'actions'
@@ -181,6 +187,17 @@ export class OrderListViewComponent implements AfterViewInit, OnDestroy {
     onOpenResults(row: OrderRow): void {
         this.seenOrderIds.add(row.id);
         this.openOrderResults.emit(row.id);
+    }
+
+    onOpenSampleSheet(row: OrderRow): void {
+        if (this.isSampleSheetLoading(row)) {
+            return;
+        }
+        this.openSampleSheet.emit({ orderId: row.id, fileName: row.fileName });
+    }
+
+    isSampleSheetLoading(row: OrderRow): boolean {
+        return this.loadingSampleSheetIds?.has(row.id) ?? false;
     }
 
     get rowCount(): number {
