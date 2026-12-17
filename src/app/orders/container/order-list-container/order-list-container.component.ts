@@ -123,7 +123,7 @@ export class OrderListContainerComponent {
             sampleIdsAVV: joinValues(order.sampleIdsAVV),
             sampleIdsAVVDisplay: joinValuesTruncated(order.sampleIdsAVV),
             pathogens: joinValues(order.pathogens),
-            nrls: joinValues(order.nrls),
+            nrls: joinValues(order.nrls, ', '),
             sampleCount: order.sampleCount,
             results: order.results,
             lastResultsReceived: parseOrderDate(order.lastResultsReceived)
