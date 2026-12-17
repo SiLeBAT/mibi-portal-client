@@ -65,7 +65,7 @@ describe('OrderListContainerComponent', () => {
             component.onOpenSampleSheet({ orderId: 'order-1', fileName: 'Einsendung.xlsx' });
 
             expect(viewer.open).toHaveBeenCalledWith('order-1', 'Einsendung.xlsx');
-            expect(component.loadingSampleSheetIds.has('order-1')).toBe(true);
+            expect(component.loadingSampleSheetIds().has('order-1')).toBe(true);
         });
 
         it('ignores further clicks while the sheet is generated', () => {
@@ -83,7 +83,7 @@ describe('OrderListContainerComponent', () => {
             component.onOpenSampleSheet({ orderId: 'order-1', fileName: 'Einsendung.xlsx' });
             response.complete();
 
-            expect(component.loadingSampleSheetIds.has('order-1')).toBe(false);
+            expect(component.loadingSampleSheetIds().has('order-1')).toBe(false);
             expect(store.dispatch).not.toHaveBeenCalled();
         });
 
@@ -93,7 +93,7 @@ describe('OrderListContainerComponent', () => {
             component.onOpenSampleSheet({ orderId: 'order-1', fileName: 'Einsendung.xlsx' });
             response.error(new Error('server down'));
 
-            expect(component.loadingSampleSheetIds.has('order-1')).toBe(false);
+            expect(component.loadingSampleSheetIds().has('order-1')).toBe(false);
             expect(store.dispatch).toHaveBeenCalledWith(
                 showBannerSOA({ predefined: 'sampleSheetFailure' })
             );

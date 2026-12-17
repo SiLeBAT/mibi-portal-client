@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { Store, select } from '@ngrx/store';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -29,7 +29,7 @@ import { SampleSheetRequest } from '../../model/sample-sheet.model';
                 [dataSaveAgreed]="dataSaveAgreed$ | async"
                 [filter]="filter"
                 (filterChange)="onFilterChange($event)"
-                [loadingSampleSheetIds]="loadingSampleSheetIds"
+                [loadingSampleSheetIds]="loadingSampleSheetIds()"
                 (openOrderResults)="onOpenOrderResults($event)"
                 (openSampleSheet)="onOpenSampleSheet($event)"
                 (sequenceChange)="onSequenceChange($event)"
@@ -45,9 +45,12 @@ export class OrderListContainerComponent {
     // leaving the list (e.g. to view an order's results) is still active when
     // the user returns.
     filter: OrderListFilter;
-    // Orders whose Probenbegleitschein is being generated. Replaced, never
-    // mutated, so the view notices every change.
-    loadingSampleSheetIds: ReadonlySet<string> = new Set<string>();
+    // Orders whose Probenbegleitschein is being generated. A signal, because the
+    // app runs without zone.js change detection (Angular 21 default): a plain
+    // field set when the server answers would not redraw the page, so the
+    // spinner kept turning until the user happened to click somewhere (#926).
+    // Replaced, never mutated, so the view notices every change.
+    readonly loadingSampleSheetIds = signal<ReadonlySet<string>>(new Set<string>());
 
     constructor(
         private store$: Store<OrdersMainSlice & UserMainSlice>,
@@ -79,7 +82,7 @@ export class OrderListContainerComponent {
     }
 
     onOpenSampleSheet({ orderId, fileName }: SampleSheetRequest): void {
-        if (this.loadingSampleSheetIds.has(orderId)) {
+        if (this.loadingSampleSheetIds().has(orderId)) {
             return;
         }
         this.setSampleSheetLoading(orderId, true);
@@ -99,13 +102,13 @@ export class OrderListContainerComponent {
     }
 
     private setSampleSheetLoading(orderId: string, loading: boolean): void {
-        const ids = new Set(this.loadingSampleSheetIds);
+        const ids = new Set(this.loadingSampleSheetIds());
         if (loading) {
             ids.add(orderId);
         } else {
             ids.delete(orderId);
         }
-        this.loadingSampleSheetIds = ids;
+        this.loadingSampleSheetIds.set(ids);
     }
 
     private orderToRow(order: OrderEntryDTO): OrderRow {
