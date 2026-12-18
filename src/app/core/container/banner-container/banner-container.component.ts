@@ -49,12 +49,6 @@ export class BannerContainerComponent {
             mainAction: { ...this.userActionService.getConfigOfType(UserActionType.DISMISS_BANNER) }
 
         },
-        sendCancel: {
-            message: 'Es wurden keine Probendaten an das BfR gesendet',
-            type: AlertType.WARNING,
-            mainAction: { ...this.userActionService.getConfigOfType(UserActionType.DISMISS_BANNER) }
-
-        },
         validationFailure: {
             message: 'Es gab einen Fehler beim Validieren.',
             type: AlertType.ERROR,
@@ -166,7 +160,7 @@ export class BannerContainerComponent {
 
         },
         loginFailure: {
-            message: 'Es gab einen Fehler beim Einloggen. Bitte registrieren Sie sich oder, wenn Sie sich schon registriert haben, kontaktieren Sie das MiBi-Portal-Team.',
+            message: 'Es gab einen Fehler beim Einloggen. E-Mail oder Passwort ist inkorrekt.',
             type: AlertType.ERROR,
             auxilliaryAction: { ...this.userActionService.getNavigationConfig(this.userLinks.register), label: 'Zur Registrierung' },
             mainAction: { ...this.userActionService.getConfigOfType(UserActionType.DISMISS_BANNER) }

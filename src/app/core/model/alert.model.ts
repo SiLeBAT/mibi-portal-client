@@ -21,7 +21,6 @@ export type BannerType =
     'defaultError'
     | 'defaultSuccess'
     | 'noAuthorizationOrActivation'
-    | 'sendCancel'
     | 'validationFailure'
     | 'uploadFailure'
     | 'invalidEmailFailure'

@@ -3,7 +3,7 @@ import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Action, Store } from '@ngrx/store';
 import _ from 'lodash';
 import { EMPTY, Observable, concat, of } from 'rxjs';
-import { catchError, concatMap, endWith, finalize, first, map, startWith, withLatestFrom } from 'rxjs/operators';
+import { catchError, concatMap, endWith, finalize, first, startWith, withLatestFrom } from 'rxjs/operators';
 import { AuthorizationError, EndpointError } from '../../core/model/client-error';
 import { InputChangedError, InvalidInputError } from '../../core/model/data-service-error';
 import { AlertType } from '../../core/model/alert.model';
@@ -38,7 +38,6 @@ import { SendDialogComponent } from './components/send-dialog.component';
 import { sendSamplesCommentWarningsStrings, sendSamplesDialogWarningsStrings } from './send-samples.constants';
 import {
     sendSamplesAddSentFileSOA,
-    sendSamplesCancelAnalysisSSA,
     sendSamplesCancelSendSSA,
     sendSamplesConfirmAnalysisSSA,
     sendSamplesConfirmSendSSA,
@@ -78,11 +77,6 @@ export class SendSamplesEffects {
     ));
 
     // Analysis dialog
-
-    sendSamplesCancelAnalysis$ = createEffect(() => this.actions$.pipe(
-        ofType(sendSamplesCancelAnalysisSSA),
-        map(() => showBannerSOA({ predefined: 'sendCancel' }))
-    ));
 
     sendSamplesConfirmAnalysis$ = createEffect(() => this.actions$.pipe(
         ofType(sendSamplesConfirmAnalysisSSA),
